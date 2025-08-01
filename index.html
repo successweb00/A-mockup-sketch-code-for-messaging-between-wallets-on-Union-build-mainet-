@@ -1,0 +1,85 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <title>Union Build Messaging</title>
+  <style>
+    body { font-family: Arial, sans-serif; margin: 20px; }
+    #profiles, #messages { margin-top: 20px; }
+    button, input { margin: 5px; }
+  </style>
+</head>
+<body>
+  <h1>Union Build Messaging</h1>
+  <div>
+    <label>Wallet Address: <input id="wallet" type="text" placeholder="0x..."></label>
+    <button onclick="connectWallet()">Connect</button>
+  </div>
+  <div id="profiles">
+    <h2>Profiles</h2>
+    <ul id="profileList"></ul>
+  </div>
+  <div>
+    <h2>Send Message</h2>
+    <label>To: <input id="receiver" type="text" placeholder="Receiver Wallet"></label><br>
+    <label>Message: <input id="content" type="text" placeholder="Type your message"></label><br>
+    <button onclick="sendMessage()">Send</button>
+  </div>
+  <div id="messages">
+    <h2>Your Messages</h2>
+    <ul id="messageList"></ul>
+  </div>
+
+  <script>
+    async function connectWallet() {
+      const wallet = document.getElementById('wallet').value;
+      if (!wallet) return alert('Enter a wallet address');
+      localStorage.setItem('wallet', wallet);
+      await loadProfiles();
+      await loadMessages();
+    }
+
+    async function loadProfiles() {
+      const response = await fetch('http://localhost:3000/profiles');
+      const profiles = await response.json();
+      const list = document.getElementById('profileList');
+      list.innerHTML = '';
+      profiles.forEach(profile => {
+        const li = document.createElement('li');
+        li.textContent = `${profile.nickname} (${profile.wallet})`;
+        list.appendChild(li);
+      });
+    }
+
+    async function sendMessage() {
+      const sender = localStorage.getItem('wallet');
+      const receiver = document.getElementById('receiver').value;
+      const content = document.getElementById('content').value;
+      if (!sender || !receiver || !content) return alert('Fill all fields');
+      
+      const response = await fetch('http://localhost:3000/send-message', {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({ senderWallet: sender, receiverWallet: receiver, content }),
+      });
+      const result = await response.json();
+      alert(result.status === 'success' ? `Message sent! Tx: ${result.txHash}` : `Error: ${result.message}`);
+      document.getElementById('content').value = '';
+    }
+
+    async function loadMessages() {
+      const wallet = localStorage.getItem('wallet');
+      if (!wallet) return;
+      const response = await fetch(`http://localhost:3000/messages/${wallet}`);
+      const messages = await response.json();
+      const list = document.getElementById('messageList');
+      list.innerHTML = '';
+      messages.forEach(msg => {
+        const li = document.createElement('li');
+        li.textContent = `From ${msg.from}: ${msg.content} (${new Date(msg.timestamp).toLocaleString()})`;
+        list.appendChild(li);
+      });
+    }
+  </script>
+</body>
+</html>

@@ -1,0 +1,4 @@
+mkdir union-messaging
+cd union-messaging
+npm init -y
+npm install @union/sdk express ethers body-parser
